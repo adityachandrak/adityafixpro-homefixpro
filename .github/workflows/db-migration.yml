@@ -1,0 +1,26 @@
+name: Database Migration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install MySQL client
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+
+      - name: Validate schema file exists
+        run: test -f database/schema.sql
+
+      - name: Run schema migration
+        run: |
+          mysql \
+            -h "${{ secrets.DB_HOST }}" \
+            -P "${{ secrets.DB_PORT }}" \
+            -u "${{ secrets.DB_USER }}" \
+            -p"${{ secrets.DB_PASSWORD }}" \
+            "${{ secrets.DB_NAME }}" < database/schema.sql

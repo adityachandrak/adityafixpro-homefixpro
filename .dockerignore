@@ -1,0 +1,9 @@
+node_modules
+**/node_modules
+**/dist
+.pnpm-store
+.git
+.DS_Store
+*.log
+apps/*/.env
+apps/*/.env.local

@@ -1,0 +1,108 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: adityafixpro-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-dev-only}
+      MYSQL_DATABASE: homefixpro
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./apps/backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./apps/backend/docker/mysql-init/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - adityafixpro-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: adityafixpro-redis
+    restart: unless-stopped
+    command: sh -c 'redis-server --requirepass "$$REDIS_PASSWORD"'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me-dev-only}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - adityafixpro-network
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    container_name: adityafixpro-backend
+    restart: unless-stopped
+    env_file:
+      - ./apps/backend/.env
+    environment:
+      PORT: 5001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      OTP_SERVICE_URL: http://otp-service:4001
+      FRONTEND_URL: http://localhost:5176
+    ports:
+      - "5001:5001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - adityafixpro-network
+
+  otp-service:
+    build:
+      context: ./apps/otp-service
+      dockerfile: Dockerfile
+    container_name: adityafixpro-otp
+    restart: unless-stopped
+    env_file:
+      - ./apps/otp-service/.env.example
+    environment:
+      OTP_PORT: 4001
+      OTP_SERVICE_PORT: 4001
+      CORS_ORIGIN: http://localhost:5176
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me-dev-only}
+      NODE_ENV: development
+    ports:
+      - "4001:4001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - adityafixpro-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: ./apps/frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:5001
+    container_name: adityafixpro-frontend
+    restart: unless-stopped
+    ports:
+      - "5176:80"
+    depends_on:
+      - backend
+    networks:
+      - adityafixpro-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  adityafixpro-network:
+    driver: bridge

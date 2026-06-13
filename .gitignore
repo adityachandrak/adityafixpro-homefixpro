@@ -1,0 +1,72 @@
+# Node
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Env files - never commit real secrets
+.env
+.env.*
+**/.env
+**/.env.*
+*.env
+
+# But allow examples
+!.env.example
+!*.env.example
+!**/.env.example
+!**/*.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# AWS / keys
+*.pem
+*.key
+*.crt
+*.p12
+.aws/
+aws-credentials*
+credentials
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.*
+*.tfvars
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Docker / local volumes
+docker-data/
+mysql-data/
+mysql_data/
+prometheus-data/
+grafana-data/
+
+# Database dumps with real data
+*.sql.gz
+*_backup.sql
+*backup*.sql
+*rds*.sql
+
+# Tool caches
+.turbo/
